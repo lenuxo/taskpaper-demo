@@ -21,10 +21,7 @@ class TaskPaperUI:
         self.pending_result: Optional[str] = None
 
     def process_instruction(
-        self,
-        taskpaper_data: str,
-        text_instruction: str,
-        voice_input_path: str | None
+        self, taskpaper_data: str, text_instruction: str, voice_input_path: str | None
     ) -> Tuple[str, str, str, gr.Column]:
         """
         处理用户指令（支持语音一键转换+处理）
@@ -73,28 +70,29 @@ class TaskPaperUI:
             system_prompt, user_prompt = self.prompt_manager.build_prompts(
                 taskpaper_data=taskpaper_data,
                 user_instruction=instruction,
-                use_asr_prompt=use_asr_prompt
+                use_asr_prompt=use_asr_prompt,
             )
 
             # 调用LLM处理
             result = self.llm_client.process_taskpaper(
-                system_prompt=system_prompt,
-                user_prompt=user_prompt
+                system_prompt=system_prompt, user_prompt=user_prompt
             )
 
             # 保存结果供后续接受/拒绝使用
             self.pending_result = result
 
-            return "✅ 处理完成！请查看结果并选择接受或拒绝", result, transcribed_text, gr.update(visible=True)
+            return (
+                "✅ 处理完成！请查看结果并选择接受或拒绝",
+                result,
+                transcribed_text,
+                gr.update(visible=True),
+            )
 
         except Exception as e:
             error_msg = f"❌ 处理失败: {str(e)}"
             return error_msg, "", transcribed_text, gr.update(visible=False)
 
-    def transcribe_audio(
-        self,
-        audio_path: str | None
-    ) -> Tuple[str, str]:
+    def transcribe_audio(self, audio_path: str | None) -> Tuple[str, str]:
         """
         将音频转换为文字
 
@@ -171,7 +169,7 @@ class TaskPaperUI:
                     taskpaper_input = gr.Textbox(
                         label="TaskPaper编辑器",
                         placeholder="在此输入或粘贴您的TaskPaper数据...\n\n示例格式：\n项目1:\n\t- 完成文档 @工作\n\t- 联系客户 @待办",
-                        lines=20
+                        lines=20,
                     )
 
                 # 右栏：AI操作区
@@ -186,14 +184,13 @@ class TaskPaperUI:
                                 label="音频输入",
                                 sources=["microphone", "upload"],
                                 type="filepath",
-                                format="mp3"
+                                format="mp3",
                             )
 
                             voice_result = gr.Textbox(
-                                label="识别结果（可编辑）",
-                                placeholder="录音或上传音频后，点击执行处理将自动转换...",
+                                label="ASR识别结果",
+                                placeholder="录音或上传音频后，点击执行处理将自动转换",
                                 lines=3,
-                                interactive=True
                             )
 
                         # Tab 2: 文字输入
@@ -205,56 +202,40 @@ class TaskPaperUI:
                             )
 
                     # 处理按钮（两个Tab共用）
-                    process_btn = gr.Button(
-                        "🚀 执行处理",
-                        variant="primary",
-                        size="lg"
-                    )
+                    process_btn = gr.Button("🚀 执行处理", variant="primary", size="lg")
 
                     # 状态显示
-                    status_output = gr.Textbox(
-                        label="状态",
-                        interactive=False,
-                        lines=1
-                    )
+                    status_output = gr.Textbox(label="状态", interactive=False, lines=1)
 
                     # 结果展示区（初始隐藏）
                     with gr.Column(visible=False) as result_column:
                         result_output = gr.Textbox(
-                            label="处理结果",
-                            lines=15,
-                            interactive=False
+                            label="处理结果", lines=15, interactive=False
                         )
 
                         # 操作按钮组
                         with gr.Row():
-                            accept_btn = gr.Button(
-                                "✅ 接受",
-                                variant="secondary"
-                            )
-                            reject_btn = gr.Button(
-                                "❌ 拒绝",
-                                variant="stop"
-                            )
+                            accept_btn = gr.Button("✅ 接受", variant="secondary")
+                            reject_btn = gr.Button("❌ 拒绝", variant="stop")
 
             # 绑定事件处理
             # 处理按钮（接收文字和语音两种输入，语音会自动转换）
             process_btn.click(
                 fn=self.process_instruction,
                 inputs=[taskpaper_input, text_instruction, voice_input],
-                outputs=[status_output, result_output, voice_result, result_column]
+                outputs=[status_output, result_output, voice_result, result_column],
             )
 
             accept_btn.click(
                 fn=self.accept_result,
                 inputs=[taskpaper_input],
-                outputs=[taskpaper_input, result_output, status_output, result_column]
+                outputs=[taskpaper_input, result_output, status_output, result_column],
             )
 
             reject_btn.click(
                 fn=self.reject_result,
                 inputs=[taskpaper_input],
-                outputs=[taskpaper_input, result_output, status_output, result_column]
+                outputs=[taskpaper_input, result_output, status_output, result_column],
             )
 
         return interface

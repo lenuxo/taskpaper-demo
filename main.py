@@ -35,13 +35,6 @@ def main():
 
     print("🚀 启动TaskPaper AI处理工具...")
 
-    # 根据SSL配置显示不同的访问地址
-    if ssl_keyfile and ssl_certfile:
-        print("🔒 HTTPS模式启用")
-        print(f"📝 访问地址: https://localhost:7861")
-    else:
-        print("📝 访问地址: http://localhost:7861")
-
     # 准备launch参数
     launch_kwargs = {
         "server_name": "127.0.0.1",
