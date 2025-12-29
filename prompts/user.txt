@@ -1,0 +1,11 @@
+<CONTEXT>
+{context}
+</CONTEXT>
+
+<EXISTING_TASKPAPER>
+{existing_taskpaper}
+</EXISTING_TASKPAPER>
+
+<USER_INSTRUCTION>
+{user_instruction}
+</USER_INSTRUCTION>
