@@ -1,0 +1,18 @@
+<CONTEXT>
+{context}
+</CONTEXT>
+
+<EXISTING_TASKPAPER>
+{existing_taskpaper}
+</EXISTING_TASKPAPER>
+
+<USER_INSTRUCTION>
+{user_instruction}
+</USER_INSTRUCTION>
+
+ASR TRANSCRIPTION RULES (strict)
+- <USER_INSTRUCTION> above is from speech-to-text (ASR) transcription.
+- ASR may contain: homophone errors (e.g., "完成" → "玩成"), wrong terms, broken grammar, missing punctuation.
+- Interpret the user's INTENT holistically. Do NOT follow literal text if it's clearly wrong.
+- Correct obvious ASR mistakes before executing the instruction.
+- If ambiguous, choose the interpretation that best fits task management context and TaskPaper format.

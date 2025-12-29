@@ -95,3 +95,90 @@ class TestPromptManager:
         template2_system, template2_user = pm.reload_templates()
         assert template1_system == template2_system
         assert template1_user == template2_user
+
+    def test_load_asr_template_success(self):
+        """测试成功加载ASR版本的模板"""
+        pm = PromptManager()
+        pm.load_templates(load_asr=True)
+        assert pm._user_asr_template is not None
+        assert isinstance(pm._user_asr_template, str)
+        assert len(pm._user_asr_template) > 0
+        # 检查ASR模板中的占位符
+        assert "{context}" in pm._user_asr_template
+        assert "{existing_taskpaper}" in pm._user_asr_template
+        assert "{user_instruction}" in pm._user_asr_template
+        # 检查ASR特殊标识
+        assert "ASR" in pm._user_asr_template
+
+    def test_load_asr_template_when_file_missing(self):
+        """测试ASR模板文件不存在时的行为"""
+        # 使用一个不包含user_asr.txt的目录
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmpdir:
+            # 创建基础模板文件
+            system_file = Path(tmpdir) / "system.txt"
+            user_file = Path(tmpdir) / "user.txt"
+            system_file.write_text("test system")
+            user_file.write_text("test user {context}")
+
+            pm = PromptManager(prompts_dir=tmpdir)
+            pm.load_templates(load_asr=True)
+
+            # 应该成功加载基础模板，但ASR模板为None
+            assert pm._system_template == "test system"
+            assert pm._user_template == "test user {context}"
+            assert pm._user_asr_template is None
+
+    def test_build_prompts_with_asr_disabled(self):
+        """测试不使用ASR版本的prompt组装"""
+        pm = PromptManager()
+        system_prompt, user_prompt = pm.build_prompts(
+            taskpaper_data="Work:\n\t- Task 1",
+            user_instruction="完成工作",
+            use_asr_prompt=False
+        )
+
+        # 检查不包含ASR特殊内容
+        assert "ASR" not in user_prompt
+        assert "speech-to-text" not in user_prompt
+        # 检查占位符被正确替换
+        assert "Work:" in user_prompt
+        assert "完成工作" in user_prompt
+
+    def test_build_prompts_with_asr_enabled(self):
+        """测试使用ASR版本的prompt组装"""
+        pm = PromptManager()
+        system_prompt, user_prompt = pm.build_prompts(
+            taskpaper_data="Work:\n\t- Task 1",
+            user_instruction="完成工作",
+            use_asr_prompt=True
+        )
+
+        # 检查包含ASR特殊内容
+        assert "ASR" in user_prompt
+        assert "speech-to-text" in user_prompt or "ASR TRANSCRIPTION RULES" in user_prompt
+        # 检查占位符被正确替换
+        assert "Work:" in user_prompt
+        assert "完成工作" in user_prompt
+
+    def test_build_prompts_fallback_to_normal_when_asr_missing(self):
+        """测试ASR模板不存在时回退到普通模板"""
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmpdir:
+            # 创建基础模板文件（不创建user_asr.txt）
+            system_file = Path(tmpdir) / "system.txt"
+            user_file = Path(tmpdir) / "user.txt"
+            system_file.write_text("test system")
+            user_file.write_text("test {context} {existing_taskpaper} {user_instruction}")
+
+            pm = PromptManager(prompts_dir=tmpdir)
+            system_prompt, user_prompt = pm.build_prompts(
+                taskpaper_data="Test:",
+                user_instruction="test",
+                use_asr_prompt=True
+            )
+
+            # 即使请求使用ASR版本，也应该回退到普通版本
+            assert "ASR" not in user_prompt
+            assert "Test:" in user_prompt
+            assert "test" in user_prompt

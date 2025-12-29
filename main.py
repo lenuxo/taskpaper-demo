@@ -13,15 +13,15 @@ def main():
     load_dotenv()
 
     # 检查KIMI API密钥
-    api_key = os.getenv("KIMI_API_KEY")
-    if not api_key:
+    kimi_api_key = os.getenv("KIMI_API_KEY")
+    if not kimi_api_key:
         print("⚠️  警告: 未设置KIMI_API_KEY环境变量")
         print("请在.env文件中设置KIMI_API_KEY=your_api_key")
         return
 
     # 检查ZAI API密钥（语音功能）
-    zai_key = os.getenv("ZAI_API_KEY")
-    if not zai_key:
+    zai_api_key = os.getenv("ZAI_API_KEY")
+    if not zai_api_key:
         print("⚠️  提示: 未设置ZAI_API_KEY环境变量，语音输入功能将不可用")
         print("如需使用语音输入，请在.env文件中设置ZAI_API_KEY=your_zai_api_key")
 

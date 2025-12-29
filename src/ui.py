@@ -66,10 +66,14 @@ class TaskPaperUI:
             return "⚠️ 请输入处理指令", "", "", gr.update(visible=False)
 
         try:
+            # 判断是否使用了语音输入，选择合适的prompt版本
+            use_asr_prompt = bool(transcribed_text)
+
             # 组装Prompt
             system_prompt, user_prompt = self.prompt_manager.build_prompts(
                 taskpaper_data=taskpaper_data,
-                user_instruction=instruction
+                user_instruction=instruction,
+                use_asr_prompt=use_asr_prompt
             )
 
             # 调用LLM处理
@@ -174,17 +178,9 @@ class TaskPaperUI:
                 with gr.Column(scale=4):
                     gr.Markdown("### 🤖 AI处理")
 
-                    # Tab切换：文字/语音输入
+                    # Tab切换：语音/文字输入
                     with gr.Tabs() as input_tabs:
-                        # Tab 1: 文字输入
-                        with gr.Tab("📝 文字输入"):
-                            text_instruction = gr.Textbox(
-                                label="处理指令",
-                                placeholder="例如：将所有标记为 @紧急 的任务移到最前面",
-                                lines=3,
-                            )
-
-                        # Tab 2: 语音输入
+                        # Tab 1: 语音输入（默认）
                         with gr.Tab("🎤 语音输入"):
                             voice_input = gr.Audio(
                                 label="音频输入",
@@ -198,6 +194,14 @@ class TaskPaperUI:
                                 placeholder="录音或上传音频后，点击执行处理将自动转换...",
                                 lines=3,
                                 interactive=True
+                            )
+
+                        # Tab 2: 文字输入
+                        with gr.Tab("📝 文字输入"):
+                            text_instruction = gr.Textbox(
+                                label="处理指令",
+                                placeholder="例如：将所有标记为 @紧急 的任务移到最前面",
+                                lines=3,
                             )
 
                     # 处理按钮（两个Tab共用）
