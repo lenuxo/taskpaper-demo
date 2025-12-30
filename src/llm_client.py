@@ -1,6 +1,7 @@
 """LLM API调用封装模块"""
 
 import os
+from typing import Generator
 from openai import OpenAI
 
 
@@ -83,6 +84,53 @@ class LLMClient:
 
         except Exception as e:
             raise Exception(f"调用Kimi API失败: {str(e)}")
+
+    def process_taskpaper_stream(
+        self,
+        system_prompt: str,
+        user_prompt: str
+    ) -> Generator[str, None, None]:
+        """
+        流式处理TaskPaper数据（生成器版本）
+
+        Args:
+            system_prompt: 系统提示词（包含TaskPaper格式说明）
+            user_prompt: 用户提示词（包含数据和处理指令）
+
+        Yields:
+            str: 每次生成的内容片段
+
+        Raises:
+            Exception: API调用失败
+        """
+        try:
+            # 构建消息列表
+            messages = []
+
+            # 只有当system_prompt非空时才添加system消息
+            if system_prompt and system_prompt.strip():
+                messages.append({"role": "system", "content": system_prompt})
+
+            # 添加user消息
+            messages.append({"role": "user", "content": user_prompt})
+
+            # 调用Kimi API（流式模式）
+            stream = self.client.chat.completions.create(
+                model=self.model,
+                messages=messages,
+                temperature=self.temperature,
+                stream=True,  # 启用流式输出
+            )
+
+            # 逐个yield内容片段
+            for chunk in stream:
+                if chunk.choices:
+                    delta = chunk.choices[0].delta
+                    if delta.content:
+                        yield delta.content
+
+        except Exception as e:
+            raise Exception(f"调用Kimi API流式输出失败: {str(e)}")
 
     def _clean_response(self, response: str) -> str:
         """
